@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tren Solar - Panel Vendedor</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-[#FDF8F3] text-stone-800 min-h-screen flex flex-col">
+
+  <!-- HEADER PRINCIPAL -->
+  <header class="bg-gradient-to-r from-[#B85B32] via-[#C86A3C] to-[#8C3A27] text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 bg-amber-400/20 backdrop-blur-md rounded-xl border border-amber-300/30">
+          <i data-lucide="train" class="w-7 h-7 text-amber-200 animate-pulse"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-wide flex items-center gap-2">
+            Tren Solar <span class="text-amber-300 text-xs uppercase px-2 py-0.5 bg-amber-900/40 rounded-full border border-amber-400/30">Panel Vendedor</span>
+          </h1>
+          <p class="text-xs text-amber-100/80">Quebrada de Humahuaca • Jujuy, Argentina</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs font-medium bg-black/20 px-3 py-1.5 rounded-xl border border-white/10 text-amber-100">
+        <i data-lucide="store" class="w-4 h-4 text-amber-300"></i>
+        <span>Gestión de Productores Locales</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- PANEL DE CONTROL DEL VENDEDOR (CON LOGIN MAKE + AIRTABLE) -->
+    <section id="tab-vendor" class="space-y-6">
+      
+      <!-- PANTALLA DE LOGIN DEL VENDEDOR -->
+      <div id="vendor-login-box" class="max-w-md mx-auto bg-white rounded-2xl border border-stone-200 shadow-sm p-6 sm:p-8 space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-12 h-12 bg-amber-100 text-[#B85B32] rounded-2xl flex items-center justify-center mx-auto border border-amber-200">
+            <i data-lucide="lock" class="w-6 h-6"></i>
+          </div>
+          <h2 class="text-xl font-bold text-stone-900">Acceso para Vendedores</h2>
+          <p class="text-xs text-stone-500">
+            Ingresá tu usuario o WhatsApp registrado y tu PIN de acceso para gestionar tu disponibilidad y productos.
+          </p>
+        </div>
+
+        <form id="vendor-login-form" onsubmit="handleVendorLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">Usuario / Teléfono registrado</label>
+            <input 
+              id="login-user" 
+              type="text" 
+              placeholder="Ej. jvilte o tu usuario" 
+              required 
+              class="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B85B32]/30 focus:border-[#B85B32]" 
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-stone-600 uppercase mb-1">PIN / Contraseña</label>
+            <input 
+              id="login-pin" 
+              type="password" 
+              placeholder="••••" 
+              required 
+              class="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#B85B32]/30 focus:border-[#B85B32]" 
+            />
+          </div>
+
+          <div id="login-error-msg" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+            Credenciales incorrectas o vendedor no encontrado.
+          </div>
+
+          <button 
+            id="login-submit-btn"
+            type="submit" 
+            class="w-full py-2.5 bg-[#8C3A27] hover:bg-[#722E1E] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm flex items-center justify-center gap-2"
+          >
+            <span>Ingresar al Panel</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div class="pt-4 border-t border-stone-100 text-center">
+          <p class="text-[11px] text-stone-400">
+            ¿Todavía no tenés tus credenciales de productor local? Consultanos por el chat de soporte.
+          </p>
+        </div>
+      </div>
+
+      <!-- DASHBOARD VENDEDOR AUTENTICADO (Oculto hasta iniciar sesión) -->
+      <div id="vendor-dashboard-box" class="hidden space-y-6">
+        <!-- Barra de Sesión Activa -->
+        <div class="bg-amber-900 text-amber-100 p-4 rounded-2xl flex flex-col sm:flex-row justify-between items-center gap-3">
+          <div class="flex items-center gap-2 text-xs">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+            <span>Sesión verificada con Airtable: <strong id="logged-vendor-badge" class="text-white">-</strong></span>
+          </div>
+          <button 
+            onclick="logoutVendor()"
+            class="bg-amber-950 hover:bg-black/40 text-amber-200 text-xs font-medium py-1.5 px-3 rounded-lg border border-amber-700 transition-colors flex items-center gap-1.5"
+          >
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Cerrar Sesión
+          </button>
+        </div>
+
+        <!-- Dashboard Vendedor -->
+        <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-6 space-y-6">
+          <!-- Header Perfil Vendedor -->
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-stone-200">
+            <div>
+              <span class="text-xs font-bold text-[#B85B32] uppercase tracking-wider">Perfil de Vendedor Local</span>
+              <h2 id="vendor-panel-name" class="text-2xl font-bold text-stone-900">-</h2>
+              <p id="vendor-panel-info" class="text-xs text-stone-500 mt-0.5">-</p>
+            </div>
+
+            <!-- Switch de Disponibilidad -->
+            <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 flex items-center gap-4 w-full sm:w-auto justify-between">
+              <div>
+                <p class="text-xs font-bold text-stone-800">¿Asistirás hoy al andén?</p>
+                <p class="text-[11px] text-stone-500">Habilita tu stock en el catálogo del turista</p>
+              </div>
+              <button
+                id="vendor-toggle-btn"
+                onclick="toggleCurrentVendorStock()"
+                class="relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-emerald-600"
+              >
+                <span id="vendor-toggle-dot" class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-7"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Banner de Estado de Stock -->
+          <div id="vendor-status-banner" class="p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-emerald-50 text-emerald-900 border border-emerald-200">
+            <!-- Dinámico por JS -->
+          </div>
+
+          <!-- Invitación para dar de alta otro producto -->
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="space-y-0.5">
+              <p class="text-xs font-bold text-[#8C3A27] uppercase tracking-wider">Sumá más piezas a tu puesto</p>
+              <p class="text-sm font-bold text-stone-900">¿Querés dar de alta otro producto para ofrecer en estación?</p>
+              <p class="text-xs text-stone-600">Completá el formulario de alta de productos en Airtable para sumarlo a tu catálogo.</p>
+            </div>
+            <a
+              href="https://airtable.com/applaQJhJKxfQ30ic/pagElkPnALsUsD3MI/form"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="shrink-0 px-4 py-2.5 bg-[#B85B32] hover:bg-[#9E4A25] text-white text-xs font-bold rounded-xl shadow-sm transition-colors flex items-center gap-2"
+            >
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Dar de alta otro producto</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+
+          <!-- Lista de Productos Publicados -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 id="vendor-products-title" class="font-bold text-stone-800 text-sm">Tus Productos Publicados</h3>
+              <button
+                type="button"
+                onclick="refreshVendorProducts()"
+                class="px-2.5 py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+              >
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Actualizar mis productos
+              </button>
+            </div>
+            <div id="vendor-products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Dinámico JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-stone-900 text-stone-400 text-xs py-6 mt-12 border-t border-stone-800">
+    <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+      <p class="font-semibold text-stone-300">Propuesta de Economía Local para el Tren Solar de la Quebrada</p>
+      <p class="text-stone-500">Volcán • Tumbaya • Purmamarca • Hornillos • Maimará • Tilcara</p>
+    </div>
+  </footer>
+
+  <script>
+    const CATALOG_WEBHOOK_URL = "https://hook.us2.make.com/grt8m8ehisok45fbo188k16tzj0vc68d";
+    const VENDOR_PRODUCTS_WEBHOOK_URL = ""; // Opcional: si creás una ruta propia para productos de un vendedor
+    const MAKE_WEBHOOK_URL = "https://hook.us2.make.com/h2vrih8bjwxnklh0po509frr4imqj2st";
+    const AVAILABILITY_WEBHOOK_URL = "PEGAR_AQUI_LA_URL_DEL_WEBHOOK_DISPONIBILIDAD";
+
+    let authenticatedVendor = null;
+
+    function handleImgError(imageEl) {
+      imageEl.onerror = null;
+      imageEl.src = 'https://placehold.co/400x300/e2e8f0/475569?text=Imagen+Local';
+    }
+
+    function normalizeProductRecord(p, idx = 0) {
+      const nombre = p["Nombre del Producto"] || p.Producto || p.Name || p.name || "Artesanía";
+      const estacion = Array.isArray(p["Estacion de Retiro"])
+        ? p["Estacion de Retiro"][0]
+        : (p["Estacion de Retiro"] || p.station || "Quebrada");
+
+      const artesanoList = Array.isArray(p["Artesano"]) ? p["Artesano"] : (p["Artesano"] ? [p["Artesano"]] : []);
+      const artesanoNombre = p.vendorName || p["Nombre Artesano"] || p["Artesano Nombre"] || artesanoList.find(x => typeof x === "string" && !x.startsWith("rec")) || "";
+      const artesanoId = p.vendorId || p["Artesano ID"] || p["ID Artesano"] || artesanoList.find(x => typeof x === "string" && x.startsWith("rec")) || "";
+      const usuarioProd = String(p.usuario || p.Usuario || p["Usuario Artesano"] || p["usuario"] || "").trim().toLowerCase();
+
+      const precioNum = Number(p["Precio ARS"] ?? p.Precio ?? p.price ?? 0);
+      const fotos = p["Fotografías"] || p["Fotografias"] || p.Imagen || p.img;
+      const foto = Array.isArray(fotos) && fotos[0]
+        ? (fotos[0].thumbnails?.large?.url || fotos[0].url)
+        : (typeof fotos === "string" && fotos ? fotos : "https://placehold.co/400x300/fef3c7/92400e?text=Tren+Solar");
+
+      const estadoRaw = String(p["Estado"] || p.Estado || p.status || "").trim().toLowerCase();
+      const disponibleFlag = p["disponible"] !== undefined ? Boolean(p["disponible"]) : (estadoRaw ? estadoRaw !== "no disponible" : true);
+
+      return {
+        id: p.id || p.recordId || `prod_${idx}`,
+        name: nombre,
+        price: isNaN(precioNum) ? 0 : precioNum,
+        station: estacion,
+        artesanoNombre,
+        artesanoId,
+        usuarioProd,
+        img: foto,
+        estado: estadoRaw || (disponibleFlag ? "disponible" : "no disponible"),
+        disponible: disponibleFlag
+      };
+    }
+
+    async function fetchAllProductsFromMake() {
+      const targetUrl = VENDOR_PRODUCTS_WEBHOOK_URL || CATALOG_WEBHOOK_URL;
+      const response = await fetch(targetUrl);
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      const rawList = Array.isArray(data)
+        ? data
+        : (Array.isArray(data.array) ? data.array : (Array.isArray(data.products) ? data.products : []));
+      return rawList.map((item, idx) => normalizeProductRecord(item, idx));
+    }
+
+    function productBelongsToVendor(prod, vendor) {
+      if (!vendor) return false;
+      const vName = String(vendor.name || "").trim().toLowerCase();
+      const vId = String(vendor.id || "").trim().toLowerCase();
+      const vUser = String(vendor.username || "").trim().toLowerCase();
+
+      const pName = String(prod.artesanoNombre || "").trim().toLowerCase();
+      const pId = String(prod.artesanoId || "").trim().toLowerCase();
+      const pUser = String(prod.usuarioProd || "").trim().toLowerCase();
+
+      if (vId && vId.startsWith("rec") && pId === vId) return true;
+      if (vName && pName && (pName === vName || pName.includes(vName) || vName.includes(pName))) return true;
+      if (vUser && pUser && pUser === vUser) return true;
+
+      return false;
+    }
+
+    async function loadVendorProducts(vendor) {
+      if (!vendor) return [];
+      try {
+        const allProducts = await fetchAllProductsFromMake();
+        const owned = allProducts.filter(p => productBelongsToVendor(p, vendor));
+        if (owned.length === 0 && VENDOR_PRODUCTS_WEBHOOK_URL && allProducts.length > 0) {
+          return allProducts;
+        }
+        return owned;
+      } catch (err) {
+        console.error("Error cargando productos del vendedor:", err);
+        return Array.isArray(vendor.products) ? vendor.products : [];
+      }
+    }
+
+    async function refreshVendorProducts() {
+      if (!authenticatedVendor) return;
+      const grid = document.getElementById('vendor-products-grid');
+      if (grid) {
+        grid.innerHTML = `<p class="col-span-full text-xs text-stone-500 py-4">Consultando tus productos en Airtable...</p>`;
+      }
+      authenticatedVendor.products = await loadVendorProducts(authenticatedVendor);
+      renderVendorPanel();
+    }
+
+    async function handleVendorLogin(e) {
+      e.preventDefault();
+      const userInput = document.getElementById('login-user').value.trim();
+      const pinInput = document.getElementById('login-pin').value.trim();
+      const errorBox = document.getElementById('login-error-msg');
+      const submitBtn = document.getElementById('login-submit-btn');
+
+      errorBox.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>Verificando en Airtable...</span>';
+
+      try {
+        const response = await fetch(MAKE_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'login',
+            usuario: userInput,
+            pin: pinInput
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error("Error de comunicación con el servidor de verificación.");
+        }
+
+        const data = await response.json();
+
+        const vRaw = data.vendor || (data.authenticated ? data : null);
+        if (data && data.authenticated && vRaw) {
+          const dispVal = vRaw.isAvailable !== undefined
+            ? vRaw.isAvailable
+            : (vRaw["disponible"] !== undefined ? vRaw["disponible"] : true);
+
+          authenticatedVendor = {
+            id: vRaw.id || vRaw.recordId || vRaw["ID"] || "",
+            username: vRaw.username || vRaw.usuario || vRaw["usuario"] || userInput,
+            name: vRaw.name || vRaw["Nombre y Emprendimiento"] || userInput,
+            category: vRaw.category || vRaw["Categoría"] || "Artesano",
+            station: vRaw.station || vRaw["Estación"] || vRaw["Localidad Estacion"] || "Quebrada",
+            whatsapp: vRaw.whatsapp || vRaw["Link WhatsApp"] || vRaw["Whatsapp"] || "",
+            isAvailable: Boolean(dispVal),
+            products: Array.isArray(vRaw.products) ? vRaw.products.map((p, i) => normalizeProductRecord(p, i)) : []
+          };
+
+          showAuthenticatedDashboard();
+          const fetchedProducts = await loadVendorProducts(authenticatedVendor);
+          if (fetchedProducts.length > 0 || !Array.isArray(vRaw.products) || vRaw.products.length === 0) {
+            authenticatedVendor.products = fetchedProducts;
+            renderVendorPanel();
+          }
+        } else {
+          throw new Error(data.message || "Usuario o PIN incorrectos en Airtable.");
+        }
+      } catch (err) {
+        errorBox.innerText = err.message;
+        errorBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Ingresar al Panel</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+        lucide.createIcons();
+      }
+    }
+
+    function showAuthenticatedDashboard() {
+      document.getElementById('vendor-login-box').classList.add('hidden');
+      document.getElementById('vendor-dashboard-box').classList.remove('hidden');
+      document.getElementById('logged-vendor-badge').innerText = authenticatedVendor.name;
+      renderVendorPanel();
+    }
+
+    function logoutVendor() {
+      authenticatedVendor = null;
+      document.getElementById('login-user').value = '';
+      document.getElementById('login-pin').value = '';
+      document.getElementById('vendor-dashboard-box').classList.add('hidden');
+      document.getElementById('vendor-login-box').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function renderVendorPanel() {
+      if (!authenticatedVendor) return;
+      const vendor = authenticatedVendor;
+
+      document.getElementById('vendor-panel-name').innerText = vendor.name;
+      document.getElementById('vendor-panel-info').innerHTML = `Estación asignada: <strong>${vendor.station}</strong> • Categoría: <strong>${vendor.category}</strong>`;
+
+      const toggleBtn = document.getElementById('vendor-toggle-btn');
+      const toggleDot = document.getElementById('vendor-toggle-dot');
+      const statusBanner = document.getElementById('vendor-status-banner');
+
+      if (vendor.isAvailable) {
+        toggleBtn.className = "relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-emerald-600";
+        toggleDot.className = "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-7";
+        statusBanner.className = "p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-emerald-50 text-emerald-900 border border-emerald-200";
+        statusBanner.innerHTML = `
+          <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+          <div>
+            <strong>¡Tu stock está PUBLICADO e HABILITADO hoy!</strong> Los pasajeros del Tren Solar pueden ver tus productos y contactarte para retirar en la estación de ${vendor.station}.
+          </div>
+        `;
+      } else {
+        toggleBtn.className = "relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none bg-stone-300";
+        toggleDot.className = "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0";
+        statusBanner.className = "p-4 rounded-xl text-xs font-medium flex items-center gap-3 bg-amber-50 text-amber-900 border border-amber-200";
+        statusBanner.innerHTML = `
+          <i data-lucide="x-circle" class="w-5 h-5 text-amber-600 shrink-0"></i>
+          <div>
+            <strong>Tu stock está OCULTO temporalmente.</strong> Si no puedes acercarte a la estación hoy, mantén este switch apagado para evitar pedidos fallidos.
+          </div>
+        `;
+      }
+
+      const productsList = Array.isArray(vendor.products) ? vendor.products : [];
+      document.getElementById('vendor-products-title').innerText = `Tus Productos Publicados (${productsList.length})`;
+      const grid = document.getElementById('vendor-products-grid');
+
+      if (productsList.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full p-6 bg-stone-50 border border-dashed border-stone-300 rounded-xl text-center space-y-1">
+            <p class="text-xs font-semibold text-stone-700">No encontramos productos asociados a ${vendor.name} en Airtable.</p>
+            <p class="text-[11px] text-stone-500">Verificá que en la tabla <strong>Productos</strong> el campo <strong>Artesano</strong> coincida con tu nombre o usuario.</p>
+          </div>
+        `;
+      } else {
+        grid.innerHTML = productsList.map(p => {
+          const isAvail = p.disponible !== false && p.estado !== "no disponible";
+          return `
+            <div class="p-3 bg-white border border-stone-200 rounded-xl flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <img src="${p.img}" alt="${p.name}" class="w-12 h-12 rounded-lg object-cover border shrink-0" onerror="handleImgError(this)" />
+                <div class="min-w-0">
+                  <p class="font-bold text-xs text-stone-800 truncate">${p.name}</p>
+                  <p class="text-xs text-emerald-700 font-semibold">$${Number(p.price || 0).toLocaleString('es-AR')}</p>
+                  <span class="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full ${isAvail ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                    ${isAvail ? 'Disponible' : 'No disponible'}
+                  </span>
+                </div>
+              </div>
+              <button 
+                onclick="deleteProduct('${p.id}')"
+                class="text-red-500 hover:text-red-700 text-xs font-medium px-2 py-1 bg-red-50 rounded-lg border border-red-100 shrink-0"
+              >
+                Eliminar
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    async function toggleCurrentVendorStock() {
+      if (!authenticatedVendor) return;
+
+      const prevState = authenticatedVendor.isAvailable;
+      const nextState = !prevState;
+      authenticatedVendor.isAvailable = nextState;
+      renderVendorPanel();
+
+      const targetUrl = AVAILABILITY_WEBHOOK_URL.includes("PEGAR_AQUI")
+        ? MAKE_WEBHOOK_URL
+        : AVAILABILITY_WEBHOOK_URL;
+
+      try {
+        const response = await fetch(targetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'toggle_stock',
+            vendorId: authenticatedVendor.id,
+            vendorName: authenticatedVendor.name,
+            disponible: nextState,
+            isAvailable: nextState
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+
+        setTimeout(() => {
+          if (authenticatedVendor) refreshVendorProducts();
+        }, 1500);
+      } catch (e) {
+        console.error("Error sincronizando disponibilidad con Make:", e);
+        authenticatedVendor.isAvailable = prevState;
+        renderVendorPanel();
+        alert("No se pudo actualizar tu disponibilidad en Airtable. Intentá nuevamente en unos segundos.");
+      }
+    }
+
+    async function deleteProduct(prodId) {
+      if (!authenticatedVendor) return;
+      authenticatedVendor.products = authenticatedVendor.products.filter(p => p.id !== prodId);
+      renderVendorPanel();
+
+      if (!MAKE_WEBHOOK_URL.includes("TU_WEBHOOK_ID_AQUI")) {
+        try {
+          await fetch(MAKE_WEBHOOK_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'delete_product',
+              vendorId: authenticatedVendor.id,
+              productId: prodId
+            })
+          });
+        } catch (e) {
+          console.error("Error eliminando producto en Make:", e);
+        }
+      }
+    }
+
+    window.onload = () => {
+      lucide.createIcons();
+    };
+  </script>
+
+  <!--Start of Tawk.to Script-->
+  <script type="text/javascript">
+  var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+  (function(){
+  var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+  s1.async=true;
+  s1.src='https://embed.tawk.to/6afda8e6e6d6303cc678f77f/1k7ndnhac';
+  s1.charset='UTF-8';
+  s1.setAttribute('crossorigin','*');
+  s0.parentNode.insertBefore(s1,s0);
+  })();
+  </script>
+  <!--End of Tawk.to Script-->
+</body>
+</html>
