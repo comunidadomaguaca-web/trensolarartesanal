@@ -83,18 +83,33 @@
       </div>
     </section>
 
+    <!-- SECCIÓN ESTACIONES: TRAYECTO SIMPLE + ARTESANOS CON NOMBRE, WHATSAPP Y PRODUCTOS DISPONIBLES -->
     <section id="tab-stations" class="space-y-6 max-w-5xl mx-auto hidden">
       <div class="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
-        <div class="flex items-center justify-between gap-3 border-b border-stone-100 pb-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-3">
           <div>
-            <h2 class="text-xl font-bold text-stone-900">Trayecto del Tren Solar</h2>
-            <p class="text-xs text-stone-500">Seleccioná una estación para ver artesanos presentes según los datos cargados</p>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B85B32] bg-amber-100 px-2.5 py-0.5 rounded-full">
+              <i data-lucide="train-front" class="w-3.5 h-3.5"></i> Trayecto del Tren Solar
+            </span>
+            <h2 class="text-xl font-bold text-stone-900 mt-1">Artesanos por Estación</h2>
+            <p class="text-xs text-stone-500">Seleccioná una parada para ver nombre y apellido, WhatsApp y productos disponibles de cada artesano</p>
           </div>
-          <button onclick="cargarCatalogoDisponible(true)" class="px-3 py-1.5 bg-amber-50 text-[#8C3A27] border border-amber-200 rounded-xl text-xs font-semibold">
-            Sincronizar
+          <button onclick="cargarCatalogoDisponible(true)" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-[#8C3A27] border border-amber-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 w-fit transition-colors">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar
           </button>
         </div>
-        <div id="delivery-track-stepper" class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 md:gap-1"></div>
+
+        <!-- Gráfica lineal simple con íconos -->
+        <div class="bg-[#FDF8F3] border border-amber-200/80 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-3">
+            <span class="flex items-center gap-1"><i data-lucide="navigation" class="w-3.5 h-3.5 text-[#B85B32]"></i> Volcán</span>
+            <span class="flex items-center gap-1 text-[#8C3A27]"><i data-lucide="train" class="w-3.5 h-3.5"></i> Trayecto Quebrada</span>
+            <span class="flex items-center gap-1"><i data-lucide="flag" class="w-3.5 h-3.5 text-[#B85B32]"></i> Tilcara</span>
+          </div>
+          <div id="delivery-track-stepper" class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 md:gap-1"></div>
+        </div>
+
+        <!-- Detalle de artesanos de la estación seleccionada -->
         <div id="station-detail-panel"></div>
       </div>
     </section>
@@ -169,24 +184,59 @@
       return match || val;
     }
 
+    function extractArtisanFullName(p, station) {
+      const firstLast = [
+        p["Nombre"] || p.Nombre || p.firstName || "",
+        p["Apellido"] || p.Apellido || p.lastName || ""
+      ].map(s => String(s || "").trim()).filter(Boolean).join(" ");
+
+      if (firstLast) return firstLast;
+
+      const candidateFields = [
+        p["Nombre y Apellido"],
+        p["Artesano Nombre"],
+        p["Nombre Artesano"],
+        p.vendorName,
+        p.vendor,
+        Array.isArray(p["Artesano"]) ? p["Artesano"].find(x => typeof x === "string" && !x.startsWith("rec")) : p["Artesano"]
+      ];
+
+      for (const c of candidateFields) {
+        const txt = String(c || "").trim();
+        if (txt && !txt.startsWith("rec")) return txt;
+      }
+
+      return `Artesano de ${station}`;
+    }
+
     function normalizeProductRecord(p, idx = 0) {
       const nombre = p["Nombre del Producto"] || p.Producto || p.Name || p.name || "Artesanía";
       const rawEstacion = Array.isArray(p["Estacion de Retiro"])
         ? p["Estacion de Retiro"][0]
         : (p["Estacion de Retiro"] || p.station || "Quebrada");
       const station = normalizeStationName(rawEstacion);
-      const artesanoRaw = Array.isArray(p["Artesano"]) ? p["Artesano"][0] : (p["Artesano"] || p.vendor || "");
-      const artesanoNombre = (!artesanoRaw || String(artesanoRaw).startsWith("rec")) ? `Estación ${station}` : artesanoRaw;
-      const whatsapp = String(p["Teléfono"] || p["Telefono"] || p["WhatsApp"] || p.whatsapp || "").trim();
-      const estadoRaw = String(p["Estado"] || p.status || "").trim().toLowerCase();
-      const isAvailable = estadoRaw !== "no disponible";
+      const artesanoNombre = extractArtisanFullName(p, station);
+
+      const precioNum = Number(p["Precio ARS"] ?? p.Precio ?? p.price ?? 0);
+      const precio = isNaN(precioNum) ? 0 : precioNum;
+
+      const whatsapp = String(
+        p["Teléfono"] || p["Telefono"] || p["WhatsApp"] || p["Whatsapp"] || p.whatsapp || p.phone || ""
+      ).trim();
+
+      const estadoRaw = String(p["Estado"] || p.Estado || p.status || "").trim().toLowerCase();
+      const disponibleFlag = p["disponible"] !== undefined
+        ? Boolean(p["disponible"])
+        : (estadoRaw ? estadoRaw !== "no disponible" && estadoRaw !== "agotado" : true);
+
       return {
         id: p.id || `prod_${idx}`,
         name: nombre,
+        price: precio,
         station,
         artesanoNombre,
         whatsapp,
-        isAvailable
+        isAvailable: disponibleFlag
       };
     }
 
@@ -226,36 +276,30 @@
         subtitle.textContent = `${totalItems} producto(s) disponible(s) • Página ${currentCatalogPage} de ${totalPages}`;
       }
 
-      grid.innerHTML = pageItems.map(p => {
-        const nombre = p["Nombre del Producto"] || p.Producto || p.Name || p.name || "Artesanía";
-        const estacion = Array.isArray(p["Estacion de Retiro"])
-          ? p["Estacion de Retiro"][0]
-          : (p["Estacion de Retiro"] || p.station || "Quebrada");
-        const artesanoRaw = Array.isArray(p["Artesano"]) ? p["Artesano"][0] : (p["Artesano"] || p.vendor || "");
-        const artesanoLabel = (!artesanoRaw || String(artesanoRaw).startsWith("rec")) ? `Estación ${estacion}` : artesanoRaw;
-        const precioNum = Number(p["Precio ARS"] ?? p.Precio ?? p.price ?? 0);
-        const precio = isNaN(precioNum) ? "0" : precioNum.toLocaleString("es-AR");
+      grid.innerHTML = pageItems.map((p, idx) => {
+        const norm = normalizeProductRecord(p, startIdx + idx);
+        const precioFmt = norm.price.toLocaleString("es-AR");
 
         const fotos = p["Fotografías"] || p["Fotografias"] || p.Imagen || p.img;
         const foto = Array.isArray(fotos) && fotos[0]
           ? (fotos[0].thumbnails?.large?.url || fotos[0].url)
           : (typeof fotos === "string" && fotos ? fotos : "https://placehold.co/400x300/fef3c7/92400e?text=Tren+Solar");
 
-        const whatsappRaw = String(p["Teléfono"] || p["Telefono"] || p["WhatsApp"] || p.whatsapp || "").replace(/[^0-9]/g, "");
-        const textoWa = encodeURIComponent(`Hola! Viajo en el Tren Solar y me interesa "${nombre}" ($${precio}) con retiro en ${estacion}.`);
-        const waHref = whatsappRaw ? `https://wa.me/${whatsappRaw}?text=${textoWa}` : `https://wa.me/?text=${textoWa}`;
+        const whatsappDigits = norm.whatsapp.replace(/[^0-9]/g, "");
+        const textoWa = encodeURIComponent(`Hola ${norm.artesanoNombre}! Viajo en el Tren Solar y me interesa "${norm.name}" ($${precioFmt}) con retiro en ${norm.station}.`);
+        const waHref = whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${textoWa}` : `https://wa.me/?text=${textoWa}`;
 
         return `
           <div class="bg-white rounded-xl border border-stone-200 overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between">
             <div>
               <div class="relative h-36 bg-stone-100">
-                <img src="${foto}" alt="${nombre}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="handleImgError(this)" />
+                <img src="${foto}" alt="${norm.name}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="handleImgError(this)" />
                 <span class="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">Disponible</span>
               </div>
               <div class="p-3 space-y-1">
-                <h3 class="font-bold text-stone-900 text-sm leading-snug line-clamp-1">${nombre}</h3>
-                <p class="text-[11px] font-medium text-stone-600 bg-stone-100 inline-block px-2 py-0.5 rounded-md truncate max-w-full">${artesanoLabel}</p>
-                <p class="text-base font-extrabold text-stone-900 pt-0.5">$${precio}</p>
+                <h3 class="font-bold text-stone-900 text-sm leading-snug line-clamp-1">${norm.name}</h3>
+                <p class="text-[11px] font-medium text-stone-600 bg-stone-100 inline-block px-2 py-0.5 rounded-md truncate max-w-full">${norm.artesanoNombre}</p>
+                <p class="text-base font-extrabold text-stone-900 pt-0.5">$${precioFmt}</p>
               </div>
             </div>
             <div class="p-3 pt-0">
@@ -296,49 +340,157 @@
       safeIcons();
     }
 
+    function groupArtisansByStation(records) {
+      const stationMap = {};
+      QUEBRADA_STATIONS.forEach(st => { stationMap[st] = []; });
+
+      (records || []).forEach(prod => {
+        if (!prod.isAvailable) return;
+        const st = normalizeStationName(prod.station);
+        if (!stationMap[st]) stationMap[st] = [];
+
+        const key = `${st}::${prod.artesanoNombre.toLowerCase()}`;
+        let artisan = stationMap[st].find(a => a._key === key);
+        if (!artisan) {
+          artisan = {
+            _key: key,
+            fullName: prod.artesanoNombre,
+            station: st,
+            whatsapp: prod.whatsapp || "",
+            products: []
+          };
+          stationMap[st].push(artisan);
+        }
+
+        if (!artisan.whatsapp && prod.whatsapp) {
+          artisan.whatsapp = prod.whatsapp;
+        }
+
+        artisan.products.push({
+          id: prod.id,
+          name: prod.name,
+          price: prod.price
+        });
+      });
+
+      return stationMap;
+    }
+
     function renderStationsDeliveryView() {
       const stepperEl = document.getElementById("delivery-track-stepper");
       const detailEl = document.getElementById("station-detail-panel");
       if (!stepperEl || !detailEl) return;
 
-      const byStation = {};
-      QUEBRADA_STATIONS.forEach(s => { byStation[s] = []; });
-      latestCatalogRecords.forEach(r => {
-        if (!byStation[r.station]) byStation[r.station] = [];
-        if (!byStation[r.station].some(x => x.artesanoNombre === r.artesanoNombre)) {
-          byStation[r.station].push(r);
-        }
-      });
+      const stationMap = groupArtisansByStation(latestCatalogRecords);
 
       stepperEl.innerHTML = QUEBRADA_STATIONS.map((st, idx) => {
-        const count = (byStation[st] || []).length;
+        const artisans = stationMap[st] || [];
         const active = selectedStationNode === st;
         const isLast = idx === QUEBRADA_STATIONS.length - 1;
         return `
           <div class="flex-1 flex flex-col md:flex-row items-center">
             <button type="button" onclick="selectedStationNode='${st}'; renderStationsDeliveryView();"
-              class="w-full md:w-auto flex md:flex-col items-center justify-between md:justify-center gap-2 p-2.5 rounded-xl border text-left md:text-center transition-all ${active ? "bg-[#8C3A27] text-white border-[#8C3A27]" : "bg-white text-stone-800 border-stone-200 hover:border-amber-400"}">
-              <span class="w-8 h-8 rounded-full flex items-center justify-center ${active ? "bg-amber-400 text-[#8C3A27]" : "bg-amber-50 text-[#B85B32]"}">
-                <i data-lucide="map-pin" class="w-4 h-4"></i>
+              class="w-full md:w-auto flex md:flex-col items-center justify-between md:justify-center gap-2 p-2.5 rounded-xl border text-left md:text-center transition-all ${active ? "bg-[#8C3A27] text-white border-[#8C3A27] shadow-xs" : "bg-white text-stone-800 border-stone-200 hover:border-amber-400"}">
+              <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${active ? "bg-amber-400 text-[#8C3A27]" : (artisans.length > 0 ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-500")}">
+                <i data-lucide="${artisans.length > 0 ? "user-check" : "map-pin"}" class="w-4 h-4"></i>
               </span>
               <div>
-                <p class="text-xs font-bold">${st}</p>
-                <p class="text-[10px] ${active ? "text-amber-100" : "text-stone-500"}">${count} artesano(s)</p>
+                <p class="text-xs font-bold leading-tight">${st}</p>
+                <p class="text-[10px] ${active ? "text-amber-100" : (artisans.length > 0 ? "text-emerald-700 font-semibold" : "text-stone-400")}">
+                  ${artisans.length} artesano(s)
+                </p>
               </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 md:hidden ${active ? "text-amber-200" : "text-stone-400"}"></i>
             </button>
             ${!isLast ? `<div class="hidden md:block flex-1 h-0.5 bg-amber-300 mx-1"></div>` : ""}
           </div>
         `;
       }).join("");
 
-      const list = byStation[selectedStationNode] || [];
+      const artisansInStation = stationMap[selectedStationNode] || [];
+
       detailEl.innerHTML = `
-        <div class="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
-          <h3 class="font-bold text-sm text-stone-900">Parada: ${selectedStationNode}</h3>
-          ${list.length === 0
-            ? `<p class="text-xs text-stone-500">Sin artesanos listados en esta estación con los datos actuales.</p>`
-            : list.map(item => `<div class="text-xs font-medium text-stone-800 bg-white p-2.5 rounded-lg border border-stone-200">${item.artesanoNombre}</div>`).join("")
-          }
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-stone-100 pb-2.5">
+            <div class="flex items-center gap-2">
+              <i data-lucide="map-pin" class="w-4 h-4 text-[#8C3A27]"></i>
+              <h3 class="font-bold text-base text-stone-900">Estación ${selectedStationNode}</h3>
+            </div>
+            <span class="text-xs font-semibold text-stone-500">
+              ${artisansInStation.length} artesano(s) con productos disponibles
+            </span>
+          </div>
+
+          ${artisansInStation.length === 0 ? `
+            <div class="p-6 rounded-xl bg-stone-50 border border-dashed border-stone-300 text-center space-y-1">
+              <i data-lucide="store" class="w-6 h-6 text-stone-400 mx-auto"></i>
+              <p class="text-xs font-semibold text-stone-700">No hay artesanos con productos disponibles en ${selectedStationNode}</p>
+              <p class="text-[11px] text-stone-500">Probá seleccionar otra estación del trayecto o actualizar el catálogo.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${artisansInStation.map(art => {
+                const waDigits = art.whatsapp.replace(/[^0-9]/g, "");
+                const generalMsg = encodeURIComponent(`Hola ${art.fullName}! Viajo en el Tren Solar y quisiera coordinar un retiro en la estación de ${selectedStationNode}.`);
+                const generalWaUrl = waDigits ? `https://wa.me/${waDigits}?text=${generalMsg}` : "";
+
+                return `
+                  <div class="p-4 rounded-2xl border border-stone-200 bg-white shadow-2xs space-y-3 flex flex-col justify-between">
+                    <div class="space-y-2">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="w-9 h-9 rounded-full bg-amber-100 text-[#8C3A27] flex items-center justify-center shrink-0">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                          </span>
+                          <div class="min-w-0">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-[#B85B32]">Artesano</p>
+                            <h4 class="font-bold text-sm text-stone-900 truncate">${art.fullName}</h4>
+                          </div>
+                        </div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                          ${art.products.length} disp.
+                        </span>
+                      </div>
+
+                      <div class="flex items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-100 text-xs">
+                        <span class="flex items-center gap-1.5 text-stone-700 font-medium truncate">
+                          <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                          <span>${art.whatsapp || "WhatsApp no informado"}</span>
+                        </span>
+                        ${generalWaUrl ? `
+                          <a href="${generalWaUrl}" target="_blank" rel="noreferrer" class="text-[11px] font-bold text-emerald-700 hover:underline shrink-0">
+                            Escribir
+                          </a>
+                        ` : ""}
+                      </div>
+
+                      <div class="pt-1 space-y-1.5">
+                        <p class="text-[11px] font-bold text-stone-600 uppercase tracking-wider">Productos disponibles:</p>
+                        <ul class="space-y-1.5">
+                          ${art.products.map(prod => {
+                            const priceFmt = Number(prod.price || 0).toLocaleString("es-AR");
+                            const prodMsg = encodeURIComponent(`Hola ${art.fullName}! Viajo en el Tren Solar y me interesa "${prod.name}" ($${priceFmt}) para retirar en ${selectedStationNode}.`);
+                            const prodWaUrl = waDigits ? `https://wa.me/${waDigits}?text=${prodMsg}` : `https://wa.me/?text=${prodMsg}`;
+                            return `
+                              <li class="flex items-center justify-between gap-2 text-xs bg-[#FDF8F3] px-3 py-2 rounded-lg border border-amber-200/60">
+                                <div class="min-w-0">
+                                  <span class="font-semibold text-stone-800 block truncate">${prod.name}</span>
+                                  <span class="text-[11px] font-bold text-emerald-700">$${priceFmt}</span>
+                                </div>
+                                <a href="${prodWaUrl}" target="_blank" rel="noreferrer" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg shrink-0 transition-colors">
+                                  Pedir
+                                </a>
+                              </li>
+                            `;
+                          }).join("")}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
         </div>
       `;
       safeIcons();
@@ -358,6 +510,7 @@
             rawCatalogItems = parsed.items;
             latestCatalogRecords = parsed.items.map((item, idx) => normalizeProductRecord(item, idx));
             renderCatalogPage();
+            renderStationsDeliveryView();
             hasCache = true;
             if (!forzar && (Date.now() - parsed.timestamp) < CATALOG_CACHE_TTL_MS) {
               return;
@@ -393,6 +546,7 @@
         } catch (_) {}
 
         renderCatalogPage();
+        renderStationsDeliveryView();
       } catch (err) {
         clearTimeout(timer);
         if (!hasCache) {
@@ -412,6 +566,7 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       renderCatalogSkeletons(8);
+      renderStationsDeliveryView();
       safeIcons();
       cargarCatalogoDisponible(false);
     });
