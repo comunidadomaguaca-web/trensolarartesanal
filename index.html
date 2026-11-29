@@ -17,8 +17,13 @@
   <header class="bg-gradient-to-r from-[#B85B32] via-[#C86A3C] to-[#8C3A27] text-white shadow-md sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row justify-between items-center gap-3">
       <div class="flex items-center gap-3">
-        <div class="p-2.5 bg-amber-400/20 rounded-xl border border-amber-300/30">
-          <i data-lucide="train" class="w-7 h-7 text-amber-200"></i>
+        <div class="px-2.5 py-1.5 bg-amber-400/20 rounded-xl border border-amber-300/30 flex items-center justify-center shrink-0">
+          <img
+            src="images/logo.png"
+            alt="Logo Tren Solar - Mercado en Estación"
+            class="h-9 sm:h-10 w-auto max-w-[112px] object-contain block select-none"
+            onerror="handleImgError(this)"
+          />
         </div>
         <div>
           <h1 class="text-xl font-bold tracking-wide flex items-center gap-2">
@@ -39,7 +44,35 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- HERO PRINCIPAL -->
+    <section aria-label="Portada Mercado en las Estaciones" class="relative overflow-hidden rounded-2xl border border-amber-900/20 bg-[#6D4733] shadow-md">
+      <img
+        src="hero.jpg"
+        alt="Tren Solar de la Quebrada - Mercado en las Estaciones: artesana tejiendo y tren en estación"
+        class="w-full h-56 sm:h-72 md:h-80 lg:h-[340px] object-cover object-center block"
+        onerror="handleImgError(this)"
+      />
+      <div class="px-4 py-3 sm:px-6 bg-gradient-to-r from-[#5A3928] via-[#6D4733] to-[#4A2E20] text-amber-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-amber-200/20">
+        <div class="space-y-0.5">
+          <p class="text-xs sm:text-sm font-semibold text-amber-200">
+            100% Comercio Justo • Retirá directo en el andén sincronizando tu horario de viaje
+          </p>
+          <p class="text-[11px] text-amber-100/80">
+            Volcán • Tumbaya • Purmamarca • Hornillos • Maimará • Tilcara
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <a href="#catalog-card-box" onclick="switchTab('catalog')" class="px-3.5 py-2 bg-amber-100 hover:bg-white text-[#8C3A27] text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1.5">
+            <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> Explorar Catálogo
+          </a>
+          <button type="button" onclick="switchTab('stations')" class="px-3.5 py-2 bg-[#B85B32] hover:bg-[#9E4A25] text-white text-xs font-bold rounded-xl border border-amber-300/30 shadow-xs transition-colors flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Ver Estaciones y Horarios
+          </button>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-catalog" class="space-y-6">
       <div class="bg-gradient-to-r from-amber-100 via-orange-100 to-amber-50 p-4 sm:p-6 rounded-2xl border border-amber-200/80 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div class="space-y-1">
@@ -778,3 +811,9 @@
   </script>
 </body>
 </html>
+```[cite: 1, 2, 3]
+
+### Pequeña recomendación visual
+El logo tiene trazos crema claros y detalles ámbar[cite: 3]. Sobre el fondo cálido del `header` (`#B85B32`–`#8C3A27`)[cite: 1, 2] queda bien integrado; si al verlo en pantalla notás que el trazo crema pierde algo de contraste frente al naranja/ámbar, podés cambiar el recuadro de `bg-amber-400/20` por `bg-[#5A3928]/80` para que resalte con más nitidez.
+
+¿Querés ajustar el tamaño del logo en el encabezado o agregarlo también en algún otro lugar de la página?
